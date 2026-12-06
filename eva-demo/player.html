@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eva Live Motion Preview</title>
+  <link rel="stylesheet" href="./engine/engine.css" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0f1a;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", sans-serif;
+    }
+    #viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b0f1a;
+    }
+    #stage-wrap {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: center center;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: #0b0f1a;
+    }
+    #stage {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 1920px !important;
+      height: 1080px !important;
+      overflow: hidden !important;
+    }
+    #eva video.live-eva-vid {
+      position: absolute;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    .eva-hud-bar {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      opacity: 0.94;
+      transition: opacity 0.2s ease;
+    }
+    .eva-hud-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      flex-shrink: 0;
+      transition: background 0.16s ease;
+    }
+    .eva-hud-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+    .eva-hud-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .eva-hud-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #60a5fa, #a855f7, #ec4899);
+      pointer-events: none;
+    }
+    .eva-hud-time {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      min-width: 72px;
+      text-align: right;
+    }
+    .eva-hud-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.32);
+      border: 1px solid rgba(165, 180, 252, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage-wrap"><div id="stage"></div></div>
+  </div>
+
+  <div class="eva-hud-bar" id="hud">
+    <button type="button" class="eva-hud-btn" id="btnPlay" title="播放 / 暂停">❚❚</button>
+    <button type="button" class="eva-hud-btn" id="btnRestart" title="重播">↺</button>
+    <div class="eva-hud-track" id="track"><div class="eva-hud-fill" id="fill"></div></div>
+    <span class="eva-hud-time" id="timeLbl">00:00 / 00:15</span>
+    <span class="eva-hud-pill" id="tplPill">EVA LIVE</span>
+  </div>
+
+  <script src="./engine/engine.js"></script>
+  <script src="./engine/kit.js"></script>
+  <script src="./engine/land.js"></script>
+  <script src="./engine/templates.js"></script>
+  <script>
+    (function () {
+      const q = new URLSearchParams(location.search);
+      const rawTpl = (q.get('tpl') || 't01').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const isSample5 = rawTpl === 't24';
+      const tplLabel = rawTpl.toUpperCase();
+      document.getElementById('tplPill').textContent = tplLabel + ' · 实时动效';
+
+      const stageWrap = document.getElementById('stage-wrap');
+      function fitStage() {
+        const vw = window.innerWidth || 960;
+        const vh = window.innerHeight || 540;
+        const s = Math.min(vw / 1920, vh / 1080);
+        stageWrap.style.transform = 'scale(' + s.toFixed(5) + ')';
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage);
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.body.appendChild(s);
+        });
+      }
+
+      const FALLBACK_SHOTS = [
+        '/covers/eva22/T01_acid_lime_kinetic.jpg',
+        '/covers/eva22/T02_electric_blue_console.jpg',
+        '/covers/eva22/T05_red_burst_energy.jpg',
+        '/covers/eva22/T14_futuristic_tech_sphere.jpg',
+        '/covers/eva22/T21_clean_and_minimal.jpg',
+        '/covers/eva22/T24_luxury_nude_motion.jpg',
+        '/covers/eva22/T12_retro_newspaper.jpg',
+        '/covers/eva22/T23_creative_pop.jpg',
+        '/covers/eva22/T08_cinema_magazine.jpg',
+        '/covers/eva22/T19_social_pastel_cards.jpg'
+      ];
+
+      async function boot() {
+        try {
+          if (isSample5) {
+            await loadScript('./template/sample5/sample.js');
+            if (window.S5) {
+              window.S5.cut = function () { return '/eva-demo/sky_frame.jpg'; };
+            }
+            await loadScript('./template/sample5/' + rawTpl + '/scenes.js');
+          } else {
+            await loadScript('./template/demo/intro.js');
+            if (window.IN) {
+              window.IN.SHOTS = FALLBACK_SHOTS;
+            }
+            await loadScript('./template/demo/' + rawTpl + '/scenes.js');
+          }
+
+          // Override EV.seq so #eva never 404s on missing frame sequence
+          if (window.EV) {
+            window.EV.seq = function () { return '/eva-demo/sky_frame.jpg'; };
+            window.EV.src = { w: 1280, h: 720 };
+            window.EV.face = { x: 0.5, y: 0.34, h: 0.42 };
+            window.EV.start();
+          }
+
+          // Upgrade #eva presenter box with real looping talking-head video synced to style box!
+          const evaBox = document.getElementById('eva');
+          const evaImg = evaBox && evaBox.querySelector('img');
+          let liveVid = null;
+          if (evaBox && evaImg) {
+            liveVid = document.createElement('video');
+            liveVid.className = 'live-eva-vid';
+            liveVid.src = '/huanying/full/h85.mp4';
+            liveVid.autoplay = true;
+            liveVid.loop = true;
+            liveVid.muted = true;
+            liveVid.playsInline = true;
+            evaImg.style.opacity = '0';
+            evaBox.appendChild(liveVid);
+            liveVid.play().catch(() => {});
+          }
+
+          const origRenderAt = window.renderAt;
+          window.renderAt = function (t) {
+            if (origRenderAt) origRenderAt(t);
+            if (liveVid && evaImg) {
+              liveVid.style.left = evaImg.style.left;
+              liveVid.style.top = evaImg.style.top;
+              liveVid.style.width = evaImg.style.width;
+              liveVid.style.height = evaImg.style.height;
+            }
+          };
+
+          const total = Math.max(4, Number(window.END || 15));
+          let playing = true;
+          let curT = 0.6;
+          let lastTs = performance.now();
+
+          const btnPlay = document.getElementById('btnPlay');
+          const btnRestart = document.getElementById('btnRestart');
+          const track = document.getElementById('track');
+          const fill = document.getElementById('fill');
+          const timeLbl = document.getElementById('timeLbl');
+
+          function fmtT(sec) {
+            const s = Math.max(0, Math.floor(sec));
+            return '00:' + String(s).padStart(2, '0');
+          }
+
+          btnPlay.addEventListener('click', () => {
+            playing = !playing;
+            btnPlay.textContent = playing ? '❚❚' : '▶';
+            if (liveVid) {
+              if (playing) liveVid.play().catch(() => {});
+              else liveVid.pause();
+            }
+          });
+
+          btnRestart.addEventListener('click', () => {
+            curT = 0;
+            playing = true;
+            btnPlay.textContent = '❚❚';
+            if (liveVid) {
+              liveVid.currentTime = 0;
+              liveVid.play().catch(() => {});
+            }
+          });
+
+          track.addEventListener('click', (e) => {
+            const rect = track.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            curT = ratio * total;
+            window.renderAt(curT);
+          });
+
+          function loop(ts) {
+            const dt = Math.min(0.1, (ts - lastTs) / 1000);
+            lastTs = ts;
+            if (playing) {
+              curT += dt;
+              if (curT >= total) curT = 0;
+              try { window.renderAt(curT); } catch (e) {}
+            }
+            const pct = (curT / total) * 100;
+            fill.style.width = pct.toFixed(2) + '%';
+            timeLbl.textContent = fmtT(curT) + ' / ' + fmtT(total);
+            requestAnimationFrame(loop);
+          }
+
+          try { window.renderAt(curT); } catch (e) {}
+          requestAnimationFrame(loop);
+        } catch (err) {
+          console.error('Eva live preview error:', err);
+        }
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
