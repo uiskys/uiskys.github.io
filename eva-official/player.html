@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EVA Official Live Motion Preview</title>
+  <style>
+    @font-face { font-family: 'Anton'; src: url('/eva-official/fonts/Anton-Regular.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'Archivo Black'; src: url('/eva-official/fonts/ArchivoBlack-Regular.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'Playfair Display'; src: url('/eva-official/fonts/PlayfairDisplay.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
+    @font-face { font-family: 'Playfair Display'; src: url('/eva-official/fonts/PlayfairDisplay-Italic.ttf') format('truetype'); font-weight: 400 900; font-style: italic; font-display: swap; }
+    @font-face { font-family: 'Space Mono'; src: url('/eva-official/fonts/SpaceMono-Regular.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'Space Mono'; src: url('/eva-official/fonts/SpaceMono-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0b0f1a;
+      font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    }
+    #viewport {
+      position: relative; width: 100%; height: 100%; overflow: hidden; background: #0b0f1a; cursor: pointer;
+    }
+    #stage-wrap {
+      position: fixed; left: 0; top: 0; width: 1920px; height: 1080px;
+      transform-origin: 0 0; overflow: hidden; background: #0b0f1a; pointer-events: none;
+    }
+    #stage {
+      position: absolute !important; inset: 0 !important;
+      width: 100% !important; height: 100% !important; overflow: hidden !important;
+    }
+    #stage img[src*="eva_presenter.jpg"] {
+      object-fit: contain !important;
+      object-position: 50% 35% !important;
+    }
+    /* Match Chrome native HTML5 <video controls> two-row bottom overlay 1:1 (no top corner pills) */
+    .lume-native-controls {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 99998;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 24px 14px 12px;
+      background: linear-gradient(to top, rgba(0, 0, 0, .68), rgba(0, 0, 0, 0));
+      color: #fff; opacity: 0; transition: opacity .18s ease;
+    }
+    body:hover .lume-native-controls,
+    .lume-native-controls.is-paused { opacity: 1; }
+    .lume-ctrl-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .lume-ctrl-left, .lume-ctrl-right {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .lume-ctrl-btn {
+      width: 24px; height: 24px; border: 0; background: transparent; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; flex-shrink: 0; opacity: .94;
+    }
+    .lume-ctrl-btn:hover { opacity: 1; }
+    .lume-ctrl-time {
+      font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 500;
+      color: rgba(255, 255, 255, .95); white-space: nowrap;
+    }
+    .lume-ctrl-track {
+      width: 100%; height: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, .34); cursor: pointer; position: relative; overflow: hidden;
+    }
+    .lume-ctrl-fill {
+      height: 100%; width: 0%; border-radius: 999px; background: #fff; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage-wrap"><div id="stage"></div></div>
+  </div>
+
+  <div class="lume-native-controls" id="hud">
+    <div class="lume-ctrl-row">
+      <div class="lume-ctrl-left">
+        <button type="button" class="lume-ctrl-btn" id="btnPlay" title="播放 / 暂停">
+          <svg id="icoPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+        <span class="lume-ctrl-time" id="timeLbl">0:00</span>
+      </div>
+      <div class="lume-ctrl-right">
+        <button type="button" class="lume-ctrl-btn" id="btnMute" title="开启 / 关闭声音">
+          <svg id="icoVol" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="lume-ctrl-btn" id="btnFs" title="全屏">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="lume-ctrl-track" id="track"><div class="lume-ctrl-fill" id="fill"></div></div>
+  </div>
+
+  <script>
+    (function () {
+      const q = new URLSearchParams(location.search);
+      const mode = q.get('mode') === 'concept' ? 'concept' : 'release';
+      const ar = (q.get('ar') || '16:9').replace('x', ':');
+      const isPortrait = ar === '9:16';
+      const rawTpl = (q.get('tpl') || 't01').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const isSample5 = mode === 'release' && rawTpl === 't24';
+
+      if (isPortrait) window.EV_AR = '9:16';
+      const STAGE_W = isPortrait ? 1080 : 1920;
+      const STAGE_H = isPortrait ? 1920 : 1080;
+
+      const hud = document.getElementById('hud');
+      if (q.get('hud') === '0') hud.style.display = 'none';
+
+      const stageWrap = document.getElementById('stage-wrap');
+      stageWrap.style.width = STAGE_W + 'px';
+      stageWrap.style.height = STAGE_H + 'px';
+
+      function fitStage() {
+        const vw = window.innerWidth || (isPortrait ? 540 : 960);
+        const vh = window.innerHeight || (isPortrait ? 960 : 540);
+        const s = Math.min(vw / STAGE_W, vh / STAGE_H);
+        stageWrap.style.left = ((vw - STAGE_W * s) / 2).toFixed(2) + 'px';
+        stageWrap.style.top = ((vh - STAGE_H * s) / 2).toFixed(2) + 'px';
+        stageWrap.style.transform = 'scale(' + s.toFixed(5) + ')';
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage);
+
+      function loadCss(href) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.appendChild(link);
+      }
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.body.appendChild(s);
+        });
+      }
+
+      const OFFICIAL_SHOTS = [
+        '/eva-official/T01.jpg', '/eva-official/T02.jpg', '/eva-official/T05.jpg',
+        '/eva-official/T14.jpg', '/eva-official/T21.jpg', '/eva-official/T24.jpg',
+        '/eva-official/T12.jpg', '/eva-official/T23.jpg', '/eva-official/T08.jpg', '/eva-official/T19.jpg',
+      ];
+      const PRESENTER_IMG = '/eva-official/eva_presenter.jpg';
+      const PRESENTER_VID = '/eva-official/presenter_live.mp4';
+      const useLiveVideo = q.get('static') !== '1';
+      let liveVid = null;
+
+      let playing = q.get('static') !== '1';
+      let curT = Number(q.get('t') || '0.6');
+      let duration = isSample5 ? 5 : mode === 'concept' ? 10 : 15;
+      let lastNow = performance.now();
+
+      const viewport = document.getElementById('viewport');
+      const btnPlay = document.getElementById('btnPlay');
+      const icoPlay = document.getElementById('icoPlay');
+      const btnMute = document.getElementById('btnMute');
+      const icoVol = document.getElementById('icoVol');
+      const btnFs = document.getElementById('btnFs');
+      const track = document.getElementById('track');
+      const fill = document.getElementById('fill');
+      const timeLbl = document.getElementById('timeLbl');
+
+      const ICON_PAUSE = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+      const ICON_PLAY = '<polygon points="6 4 20 12 6 20 6 4"/>';
+      const ICON_VOL_ON = '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+      const ICON_VOL_OFF = '<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+
+      const syncAudioUi = () => {
+        const isMuted = !liveVid || liveVid.muted;
+        icoVol.innerHTML = isMuted ? ICON_VOL_OFF : ICON_VOL_ON;
+      };
+
+      const fmt = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      };
+
+      function updateHud() {
+        const pct = Math.min(100, Math.max(0, (curT / Math.max(0.1, duration)) * 100));
+        fill.style.width = pct.toFixed(2) + '%';
+        timeLbl.textContent = fmt(curT);
+      }
+
+      const togglePlay = () => {
+        playing = !playing;
+        icoPlay.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+        hud.classList.toggle('is-paused', !playing);
+        if (liveVid) {
+          if (playing) void liveVid.play().catch(() => {});
+          else liveVid.pause();
+        }
+        lastNow = performance.now();
+      };
+
+      btnPlay.onclick = (e) => { e.stopPropagation(); togglePlay(); };
+      viewport.onclick = () => togglePlay();
+
+      btnMute.onclick = (e) => {
+        e.stopPropagation();
+        if (!liveVid) return;
+        liveVid.muted = !liveVid.muted;
+        if (!liveVid.muted) {
+          liveVid.volume = 1;
+          if (liveVid.paused && playing) void liveVid.play().catch(() => {});
+        }
+        syncAudioUi();
+      };
+
+      btnFs.onclick = (e) => {
+        e.stopPropagation();
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        else void document.documentElement.requestFullscreen?.().catch(() => {});
+      };
+
+      track.onclick = (e) => {
+        e.stopPropagation();
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        curT = ratio * duration;
+        lastNow = performance.now();
+        if (liveVid && liveVid.duration) liveVid.currentTime = curT % liveVid.duration;
+        renderFrame(curT);
+        updateHud();
+      };
+
+      const ensureLiveVideo = (container, hideImg) => {
+        if (!useLiveVideo || !container) return;
+        if (!liveVid || !liveVid.isConnected) {
+          liveVid = document.createElement('video');
+          liveVid.src = PRESENTER_VID;
+          liveVid.autoplay = true;
+          liveVid.loop = true;
+          liveVid.muted = false;
+          liveVid.volume = 1;
+          liveVid.playsInline = true;
+          Object.assign(liveVid.style, {
+            position: 'absolute', inset: '0', width: '100%', height: '100%',
+            objectFit: 'cover', objectPosition: '50% 35%', pointerEvents: 'none',
+          });
+          container.appendChild(liveVid);
+          liveVid.play().then(syncAudioUi).catch(() => {
+            liveVid.muted = true;
+            syncAudioUi();
+            void liveVid.play().catch(() => {});
+          });
+        }
+        if (hideImg) hideImg.style.opacity = '0';
+      };
+
+      const forceOfficialPresenter = () => {
+        const evaBox = document.getElementById('eva');
+        const evaImg = evaBox && evaBox.querySelector('img');
+        if (evaImg && !evaImg.getAttribute('src')?.endsWith(PRESENTER_IMG)) {
+          evaImg.setAttribute('src', PRESENTER_IMG);
+        }
+        if (isPortrait && evaBox) {
+          Object.assign(evaBox.style, {
+            left: '140px', top: '800px', width: '800px', height: '960px',
+            borderRadius: '40px', overflow: 'hidden', zIndex: '40',
+            opacity: '1', display: 'block',
+            boxShadow: '0 28px 72px rgba(15, 23, 42, 0.28)',
+            border: '6px solid rgba(255, 255, 255, 0.88)',
+            transform: 'none',
+          });
+          if (evaImg) {
+            Object.assign(evaImg.style, {
+              position: 'absolute', inset: '0', left: '0', top: '0',
+              width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 35%',
+            });
+          }
+        }
+        if (evaBox) {
+          ensureLiveVideo(evaBox, evaImg);
+        } else if (isSample5) {
+          btnMute.style.display = 'none';
+        }
+      };
+
+      const renderFrame = (t) => {
+        if (window.renderAt) window.renderAt(t);
+        forceOfficialPresenter();
+      };
+
+      async function boot() {
+        try {
+          if (mode === 'concept') {
+            loadCss('/eva-official/catalog-engine/engine.css');
+            await loadScript('/eva-official/catalog-engine/engine.js');
+            await loadScript('/eva-official/catalog-engine/kit.js');
+            await loadScript('/eva-official/catalog-engine/land.js');
+            await loadScript('/eva-official/catalog-engine/templates.js');
+            await loadScript('/eva-official/catalog-engine/tmotion.js');
+            await loadScript('/eva-demo/catalog/template/concepts/' + rawTpl + '/scenes.js');
+          } else {
+            loadCss('/eva-official/engine/engine.css');
+            await loadScript('/eva-official/engine/engine.js');
+            await loadScript('/eva-official/engine/kit.js');
+            await loadScript('/eva-official/engine/land.js');
+            await loadScript('/eva-official/engine/templates.js');
+            if (isSample5) {
+              await loadScript('/eva-official/engine/sample.js');
+              if (window.S5) window.S5.cut = () => PRESENTER_IMG;
+              await loadScript('/eva-official/scenes/' + rawTpl + '.js');
+            } else {
+              await loadScript('/eva-official/engine/intro.js');
+              if (window.IN) window.IN.SHOTS = OFFICIAL_SHOTS;
+              await loadScript('/eva-official/scenes/' + rawTpl + '.js');
+            }
+          }
+
+          if (window.EV) {
+            window.EV.seq = () => PRESENTER_IMG;
+            window.EV.src = { w: 560, h: 720 };
+            window.EV.face = { x: 0.5, y: 0.35, h: 0.38 };
+            window.EV.start();
+          }
+
+          if (typeof window.END === 'number' && window.END > 0.5) {
+            duration = window.END;
+          }
+
+          await Promise.race([
+            document.fonts ? document.fonts.ready : Promise.resolve(),
+            new Promise((r) => setTimeout(r, 400)),
+          ]);
+
+          renderFrame(curT);
+          updateHud();
+          window.__EVA_READY = true;
+          lastNow = performance.now();
+
+          const tick = (now) => {
+            if (playing) {
+              const dt = Math.min(0.08, (now - lastNow) / 1000);
+              curT = (curT + dt) % Math.max(0.2, duration);
+              renderFrame(curT);
+              updateHud();
+            }
+            lastNow = now;
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        } catch (err) {
+          document.getElementById('stage').innerHTML =
+            '<div style="display:grid;place-items:center;height:100%;color:#fff;font-size:28px;">官方动效加载失败：' +
+            String(err && err.message ? err.message : err) + '</div>';
+        }
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>
