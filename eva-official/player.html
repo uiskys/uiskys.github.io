@@ -113,15 +113,20 @@
       stageWrap.style.height = STAGE_H + 'px';
 
       function fitStage() {
-        const vw = window.innerWidth || (isPortrait ? 540 : 960);
-        const vh = window.innerHeight || (isPortrait ? 960 : 540);
+        const vw = window.innerWidth || document.documentElement.clientWidth || (isPortrait ? 540 : 960);
+        const vh = window.innerHeight || document.documentElement.clientHeight || (isPortrait ? 960 : 540);
+        if (vw < 10 || vh < 10) return;
         const s = Math.min(vw / STAGE_W, vh / STAGE_H);
         stageWrap.style.left = ((vw - STAGE_W * s) / 2).toFixed(2) + 'px';
         stageWrap.style.top = ((vh - STAGE_H * s) / 2).toFixed(2) + 'px';
         stageWrap.style.transform = 'scale(' + s.toFixed(5) + ')';
       }
       fitStage();
+      requestAnimationFrame(fitStage);
       window.addEventListener('resize', fitStage);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(fitStage).observe(document.documentElement);
+      }
 
       function loadCss(href) {
         const link = document.createElement('link');
@@ -233,6 +238,7 @@
         if (!liveVid || !liveVid.isConnected) {
           liveVid = document.createElement('video');
           liveVid.src = PRESENTER_VID;
+          liveVid.poster = PRESENTER_IMG;
           liveVid.autoplay = true;
           liveVid.loop = true;
           liveVid.muted = false;
