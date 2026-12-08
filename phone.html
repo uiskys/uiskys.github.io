@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LUME 光剪 · 手机版预览</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<script>
+  // 手机直接打开时没必要套壳，直接进正常手机版页面（保留 ?tab= 等参数）
+  (function () {
+    var params = new URLSearchParams(location.search);
+    params.delete('view');
+    window.__lumeTarget = '/' + (params.toString() ? '?' + params.toString() : '');
+    if (window.matchMedia('(max-width: 760px)').matches) location.replace(window.__lumeTarget);
+  })();
+</script>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(1200px 600px at 50% 0%, #eef2ff 0%, #f8fafc 55%, #f1f5f9 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; color: #0f172a;
+  }
+  .bar { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #475569; }
+  .bar b { color: #0f172a; font-size: 14px; }
+  .bar a { color: #2563eb; text-decoration: none; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #e8f0fe; }
+  .phone {
+    width: 390px; height: min(844px, calc(100vh - 90px)); padding: 12px; box-sizing: content-box; border-radius: 52px; background: #0b0f19;
+    box-shadow: 0 30px 80px rgba(15, 23, 42, 0.28), inset 0 0 0 2px #1e293b;
+  }
+  .phone iframe { width: 100%; height: 100%; border: 0; border-radius: 40px; background: #fff; display: block; }
+</style>
+</head>
+<body>
+  <div class="bar"><b>LUME 光剪 · 手机版预览</b><span>390 × 844 · 可直接点按操作</span><a id="desk" href="/?view=desktop">打开电脑版 →</a></div>
+  <div class="phone"><iframe id="screen" title="LUME 手机版" allow="autoplay; fullscreen"></iframe></div>
+  <script>
+    document.getElementById('screen').src = window.__lumeTarget;
+    var t = new URLSearchParams(location.search).get('tab');
+    if (t) document.getElementById('desk').href = '/?view=desktop&tab=' + encodeURIComponent(t);
+  </script>
+</body>
+</html>
