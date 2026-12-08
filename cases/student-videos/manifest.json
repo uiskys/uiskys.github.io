@@ -1,0 +1,137 @@
+{
+  "updatedAt": "2026-12-08T23:03:33+08:00",
+  "students": {
+    "xiaoyaozi": [
+      {
+        "id": "xiaoyaozi_01",
+        "title": "费曼学习法，我终于把 Agent 这事儿 今天录了一条有点硬核、但我尽量讲故事的方法来讲出来",
+        "video": "/cases/student-videos/xiaoyaozi/xiaoyaozi_01.mp4",
+        "poster": "/cases/student-videos/xiaoyaozi/xiaoyaozi_01.jpg",
+        "seconds": 574,
+        "likes": 519,
+        "platform": "抖音",
+        "orientation": "portrait"
+      },
+      {
+        "id": "xiaoyaozi_02",
+        "title": "99%的人都不知道的codex收尾小绝招儿 #真实生活分享计划 #deepseek #ai #codex #干货",
+        "video": "/cases/student-videos/xiaoyaozi/xiaoyaozi_02.mp4",
+        "poster": "/cases/student-videos/xiaoyaozi/xiaoyaozi_02.jpg",
+        "seconds": 26,
+        "likes": 313,
+        "platform": "抖音",
+        "orientation": "portrait"
+      }
+    ],
+    "meizhizi": [
+      {
+        "id": "meizhizi_01",
+        "title": "这些AI怎么用？(超强的AI工具用法合集)",
+        "video": "/cases/student-videos/meizhizi/meizhizi_01.mp4",
+        "poster": "/cases/student-videos/meizhizi/meizhizi_01.jpg",
+        "seconds": 20,
+        "likes": 7655,
+        "platform": "小红书",
+        "orientation": "portrait"
+      },
+      {
+        "id": "meizhizi_02",
+        "title": "谷歌的AI培训后台被我扒出来了，几万的课，现在居然…",
+        "video": "/cases/student-videos/meizhizi/meizhizi_02.mp4",
+        "poster": "/cases/student-videos/meizhizi/meizhizi_02.jpg",
+        "seconds": 38,
+        "likes": 2558,
+        "platform": "小红书",
+        "orientation": "portrait"
+      }
+    ],
+    "xiaoyu": [
+      {
+        "id": "xiaoyu_01",
+        "title": "新手学AI：21款设计工具怎么选？",
+        "video": "/cases/student-videos/xiaoyu/xiaoyu_01.mp4",
+        "poster": "/cases/student-videos/xiaoyu/xiaoyu_01.jpg",
+        "seconds": 40,
+        "likes": 53,
+        "platform": "小红书",
+        "orientation": "portrait"
+      },
+      {
+        "id": "xiaoyu_02",
+        "title": "太夯了，一个人用AI搞定IP全案",
+        "video": "/cases/student-videos/xiaoyu/xiaoyu_02.mp4",
+        "poster": "/cases/student-videos/xiaoyu/xiaoyu_02.jpg",
+        "seconds": 38,
+        "likes": 31,
+        "platform": "小红书",
+        "orientation": "portrait"
+      }
+    ],
+    "zhizhi": [
+      {
+        "id": "zhizhi_01",
+        "title": "珍珠少女王玉雯｜不圆滑，但更迷人了🥰",
+        "video": "/cases/student-videos/zhizhi/zhizhi_01.mp4",
+        "poster": "/cases/student-videos/zhizhi/zhizhi_01.jpg",
+        "seconds": 101,
+        "likes": 2475,
+        "platform": "小红书",
+        "orientation": "portrait"
+      },
+      {
+        "id": "zhizhi_02",
+        "title": "博主拆解：碳酸饮料拜拜的美商到底多高❓",
+        "video": "/cases/student-videos/zhizhi/zhizhi_02.mp4",
+        "poster": "/cases/student-videos/zhizhi/zhizhi_02.jpg",
+        "seconds": 66,
+        "likes": 2180,
+        "platform": "小红书",
+        "orientation": "portrait"
+      }
+    ],
+    "qiqi": [
+      {
+        "id": "qiqi_01",
+        "title": "爱你，从不曾动摇…",
+        "video": "/cases/student-videos/qiqi/qiqi_01.mp4",
+        "poster": "/cases/student-videos/qiqi/qiqi_01.jpg",
+        "seconds": 163,
+        "likes": 1876,
+        "platform": "小红书",
+        "orientation": "landscape"
+      },
+      {
+        "id": "qiqi_02",
+        "title": "老人时日不多，走遍全村只为了那傻儿子",
+        "video": "/cases/student-videos/qiqi/qiqi_02.mp4",
+        "poster": "/cases/student-videos/qiqi/qiqi_02.jpg",
+        "seconds": 130,
+        "likes": 193,
+        "platform": "小红书",
+        "orientation": "landscape"
+      }
+    ],
+    "dadao": [
+      {
+        "id": "dadao_01",
+        "title": "不会设计也能做！AI复古品牌全案教程",
+        "video": "/cases/student-videos/dadao/dadao_01.mp4",
+        "poster": "/cases/student-videos/dadao/dadao_01.jpg",
+        "seconds": 38,
+        "likes": 33,
+        "platform": "小红书",
+        "orientation": "portrait"
+      },
+      {
+        "id": "dadao_02",
+        "title": "一张海报变户外大屏广告｜AI两步搞定",
+        "video": "/cases/student-videos/dadao/dadao_02.mp4",
+        "poster": "/cases/student-videos/dadao/dadao_02.jpg",
+        "seconds": 45,
+        "likes": 12,
+        "platform": "小红书",
+        "orientation": "portrait"
+      }
+    ]
+  }
+}
